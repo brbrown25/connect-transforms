@@ -25,7 +25,7 @@ repositories {
 }
 
 ext {
-    kafkaVersion = '4.2.0'
+    kafkaVersion = '4.3.0'
     junitVersion = '6.0.3'
     jacksonVersion = '2.21.2'
     log4jVersion = '2.25.4'
