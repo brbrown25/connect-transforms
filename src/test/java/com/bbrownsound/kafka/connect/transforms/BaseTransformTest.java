@@ -84,7 +84,7 @@ public abstract class BaseTransformTest {
      */
     protected void configureTransform(final String fieldName) {
         final Map<String, Object> config = new HashMap<>();
-        config.put(StructToJsonConfig.FIELD_NAME_CONFIG, fieldName);
+        config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, fieldName + ":" + fieldName);
         transform.configure(config);
     }
 
@@ -96,8 +96,7 @@ public abstract class BaseTransformTest {
      */
     protected void configureTransform(final String fieldName, final String outputFieldName) {
         final Map<String, Object> config = new HashMap<>();
-        config.put(StructToJsonConfig.FIELD_NAME_CONFIG, fieldName);
-        config.put(StructToJsonConfig.OUTPUT_FIELD_NAME_CONFIG, outputFieldName);
+        config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, fieldName + ":" + outputFieldName);
         transform.configure(config);
     }
 
@@ -109,7 +108,7 @@ public abstract class BaseTransformTest {
      */
     protected void configureTransform(final String fieldName, final boolean skipMissingOrNull) {
         final Map<String, Object> config = new HashMap<>();
-        config.put(StructToJsonConfig.FIELD_NAME_CONFIG, fieldName);
+        config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, fieldName + ":" + fieldName);
         config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, skipMissingOrNull);
         transform.configure(config);
     }

@@ -82,12 +82,10 @@ class StructToJsonTest extends BaseTransformTest {
         void shouldReturnValidConfigDef() {
             assertNotNull(transformValue.config());
             assertTrue(
-                    transformValue.config().names().contains(StructToJsonConfig.FIELD_NAME_CONFIG));
-            assertTrue(
                     transformValue
                             .config()
                             .names()
-                            .contains(StructToJsonConfig.OUTPUT_FIELD_NAME_CONFIG));
+                            .contains(StructToJsonConfig.FIELD_MAPPINGS_CONFIG));
             assertTrue(
                     transformValue
                             .config()
@@ -98,20 +96,20 @@ class StructToJsonTest extends BaseTransformTest {
         @ParameterizedTest
         @NullAndEmptySource
         @ValueSource(strings = {"   ", "\t", "\n"})
-        @DisplayName("Should throw exception for invalid field name")
-        void shouldThrowExceptionForInvalidFieldName(final String fieldName) {
+        @DisplayName("Should throw exception for invalid field mappings")
+        void shouldThrowExceptionForInvalidFieldMappings(final String fieldName) {
             final Map<String, Object> config = new HashMap<>();
             if (fieldName != null) {
-                config.put(StructToJsonConfig.FIELD_NAME_CONFIG, fieldName);
+                config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, fieldName);
             }
             assertThrows(ConfigException.class, () -> transformValue.configure(config));
         }
 
         @Test
-        @DisplayName("Should use field name as output field name when not specified")
-        void shouldUseFieldNameAsOutputFieldNameWhenNotSpecified() {
+        @DisplayName("Should replace field in place when input and output field names match")
+        void shouldReplaceFieldInPlaceWhenInputEqualsOutput() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "testField");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "testField:testField");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -133,39 +131,19 @@ class StructToJsonTest extends BaseTransformTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"", "   ", "\t", "\n"})
-        @DisplayName(
-                "Should use field name as output field name when output field name is empty or whitespace")
-        void shouldUseFieldNameAsOutputFieldNameWhenOutputFieldNameIsEmptyOrWhitespace(
+        @DisplayName("Should throw exception for empty or whitespace output field in mapping")
+        void shouldThrowExceptionForEmptyOrWhitespaceOutputFieldInMapping(
                 final String outputFieldName) {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "testField");
-            config.put(StructToJsonConfig.OUTPUT_FIELD_NAME_CONFIG, outputFieldName);
-            transformValue.configure(config);
-
-            final Schema innerSchema =
-                    SchemaBuilder.struct().field("name", Schema.STRING_SCHEMA).build();
-
-            final Schema schema = SchemaBuilder.struct().field("testField", innerSchema).build();
-
-            final Struct innerStruct = new Struct(innerSchema).put("name", "test");
-
-            final Struct value = new Struct(schema).put("testField", innerStruct);
-
-            final SourceRecord record = createValueRecord(schema, value);
-            final SourceRecord result = transformValue.apply(record);
-
-            final Struct resultValue = (Struct) result.value();
-
-            assertNotNull(resultValue.get("testField"));
-            assertTrue(resultValue.get("testField") instanceof String);
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "testField:" + outputFieldName);
+            assertThrows(ConfigException.class, () -> transformValue.configure(config));
         }
 
         @Test
         @DisplayName("Should use different output field name when specified")
         void shouldUseDifferentOutputFieldNameWhenSpecified() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "sourceField");
-            config.put(StructToJsonConfig.OUTPUT_FIELD_NAME_CONFIG, "targetField");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "sourceField:targetField");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -201,7 +179,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform simple struct to JSON")
         void shouldTransformSimpleStructToJson() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -246,7 +224,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform nested struct to JSON")
         void shouldTransformNestedStructToJson() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "payload");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "payload:payload");
             transformValue.configure(config);
 
             final Schema addressSchema =
@@ -305,7 +283,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform struct with array to JSON")
         void shouldTransformStructWithArrayToJson() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema itemSchema =
@@ -356,7 +334,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform struct with map to JSON")
         void shouldTransformStructWithMapToJson() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema dataSchema =
@@ -399,7 +377,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should handle all primitive types")
         void shouldHandleAllPrimitiveTypes() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema dataSchema =
@@ -452,7 +430,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should preserve schema for other fields")
         void shouldPreserveSchemaForOtherFields() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -495,7 +473,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform schemaless record")
         void shouldTransformSchemalessRecord() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Map<String, Object> innerData = new HashMap<>();
@@ -527,7 +505,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform nested schemaless record")
         void shouldTransformNestedSchemalessRecord() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "payload");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "payload:payload");
             transformValue.configure(config);
 
             final Map<String, Object> address = new HashMap<>();
@@ -561,7 +539,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform schemaless record with array")
         void shouldTransformSchemalessRecordWithArray() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Map<String, Object> item1 = new HashMap<>();
@@ -597,8 +575,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should use different output field name for schemaless record")
         void shouldUseDifferentOutputFieldNameForSchemaless() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "source");
-            config.put(StructToJsonConfig.OUTPUT_FIELD_NAME_CONFIG, "target");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "source:target");
             transformValue.configure(config);
 
             final Map<String, Object> sourceData = new HashMap<>();
@@ -627,7 +604,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should throw exception for null value when skip is false")
         void shouldThrowExceptionForNullValueWhenSkipIsFalse() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, false);
             transformValue.configure(config);
 
@@ -639,7 +616,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should pass through null value when skip is true")
         void shouldPassThroughNullValueWhenSkipIsTrue() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, true);
             transformValue.configure(config);
 
@@ -652,7 +629,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should throw exception for missing field when skip is false")
         void shouldThrowExceptionForMissingFieldWhenSkipIsFalse() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "nonexistent");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "nonexistent:nonexistent");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, false);
             transformValue.configure(config);
 
@@ -669,7 +646,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should pass through missing field when skip is true")
         void shouldPassThroughMissingFieldWhenSkipIsTrue() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "nonexistent");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "nonexistent:nonexistent");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, true);
             transformValue.configure(config);
 
@@ -689,7 +666,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should throw exception for null field value when skip is false")
         void shouldThrowExceptionForNullFieldValueWhenSkipIsFalse() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, false);
             transformValue.configure(config);
 
@@ -711,7 +688,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should pass through null field value when skip is true")
         void shouldPassThroughNullFieldValueWhenSkipIsTrue() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, true);
             transformValue.configure(config);
 
@@ -740,7 +717,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should throw exception for missing field in schemaless when skip is false")
         void shouldThrowExceptionForMissingFieldInSchemalessWhenSkipIsFalse() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "nonexistent");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "nonexistent:nonexistent");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, false);
             transformValue.configure(config);
 
@@ -755,7 +732,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should pass through missing field in schemaless when skip is true")
         void shouldPassThroughMissingFieldInSchemalessWhenSkipIsTrue() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "nonexistent");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "nonexistent:nonexistent");
             config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, true);
             transformValue.configure(config);
 
@@ -779,7 +756,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform key with schema")
         void shouldTransformKeyWithSchema() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "keyData");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "keyData:keyData");
             transformKey.configure(config);
 
             final Schema innerSchema =
@@ -822,7 +799,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should transform schemaless key")
         void shouldTransformSchemalessKey() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "keyData");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "keyData:keyData");
             transformKey.configure(config);
 
             final Map<String, Object> keyData = new HashMap<>();
@@ -865,7 +842,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should throw exception for non-struct value with schema")
         void shouldThrowExceptionForNonStructValueWithSchema() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final SourceRecord record =
@@ -886,7 +863,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should throw exception for non-map value without schema")
         void shouldThrowExceptionForNonMapValueWithoutSchema() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final SourceRecord record =
@@ -912,7 +889,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should produce valid JSON without escape characters for simple strings")
         void shouldProduceValidJsonWithoutExtraEscapeCharacters() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -942,7 +919,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should handle special characters in JSON properly")
         void shouldHandleSpecialCharactersInJsonProperly() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -974,7 +951,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should handle Unicode characters properly")
         void shouldHandleUnicodeCharactersProperly() throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -1006,7 +983,7 @@ class StructToJsonTest extends BaseTransformTest {
         void shouldProduceJsonThatCanBeParsedBackToOriginalStructure()
                 throws JsonProcessingException {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "payload");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "payload:payload");
             transformValue.configure(config);
 
             final Schema metadataSchema =
@@ -1084,7 +1061,7 @@ class StructToJsonTest extends BaseTransformTest {
         @DisplayName("Should reuse cached schema for same input schema")
         void shouldReuseCachedSchemaForSameInputSchema() {
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "data");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "data:data");
             transformValue.configure(config);
 
             final Schema innerSchema =
@@ -1299,7 +1276,7 @@ class StructToJsonTest extends BaseTransformTest {
             final Struct wrapper = new Struct(wrapperSchema).put("event", event);
 
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "event");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "event:event");
             transformValue.configure(config);
 
             final SourceRecord record = createValueRecord(wrapperSchema, wrapper);
@@ -1366,7 +1343,7 @@ class StructToJsonTest extends BaseTransformTest {
             final Struct wrapper = new Struct(wrapperSchema).put("order", order);
 
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "order");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "order:order");
             transformValue.configure(config);
 
             final SourceRecord record = createValueRecord(wrapperSchema, wrapper);
@@ -1429,7 +1406,7 @@ class StructToJsonTest extends BaseTransformTest {
             final Struct wrapper = new Struct(wrapperSchema).put("config", configStruct);
 
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "config");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "config:config");
             transformValue.configure(config);
 
             final SourceRecord record = createValueRecord(wrapperSchema, wrapper);
@@ -1476,7 +1453,7 @@ class StructToJsonTest extends BaseTransformTest {
             final Struct wrapper = new Struct(wrapperSchema).put("status", status);
 
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "status");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "status:status");
             transformValue.configure(config);
 
             final SourceRecord record = createValueRecord(wrapperSchema, wrapper);
@@ -1524,7 +1501,7 @@ class StructToJsonTest extends BaseTransformTest {
             final Struct wrapper = new Struct(wrapperSchema).put("message", message);
 
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "message");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "message:message");
             transformValue.configure(config);
 
             final SourceRecord record = createValueRecord(wrapperSchema, wrapper);
@@ -1563,7 +1540,7 @@ class StructToJsonTest extends BaseTransformTest {
             final Struct wrapper = new Struct(wrapperSchema).put("message", message);
 
             final Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "message");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "message:message");
             transformValue.configure(config);
 
             final SourceRecord record = createValueRecord(wrapperSchema, wrapper);
