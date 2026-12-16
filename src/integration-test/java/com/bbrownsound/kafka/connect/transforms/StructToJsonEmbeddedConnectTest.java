@@ -164,7 +164,7 @@ class StructToJsonEmbeddedConnectTest {
 
             StructToJson<SourceRecord> transform = new StructToJson.Value<>();
             Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "payload");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "payload:payload");
             transform.configure(config);
 
             int processedCount = 0;
@@ -287,7 +287,7 @@ class StructToJsonEmbeddedConnectTest {
 
             StructToJson<SourceRecord> transform = new StructToJson.Value<>();
             Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "order_details");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "order_details:order_details");
             transform.configure(config);
 
             await().atMost(30, TimeUnit.SECONDS)
@@ -387,7 +387,7 @@ class StructToJsonEmbeddedConnectTest {
 
             StructToJson<SourceRecord> transform = new StructToJson.Value<>();
             Map<String, Object> config = new HashMap<>();
-            config.put(StructToJsonConfig.FIELD_NAME_CONFIG, "content");
+            config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "content:content");
             transform.configure(config);
 
             await().atMost(30, TimeUnit.SECONDS)
