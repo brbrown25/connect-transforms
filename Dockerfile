@@ -1,13 +1,13 @@
 # Kafka Connect image with custom transforms plugin
 # Build stage
-FROM gradle:9.4-jdk17 AS builder
+FROM gradle:9.6-jdk17 AS builder
 
 WORKDIR /app
 COPY . .
 RUN gradle connectPluginJar -x test --no-daemon
 
 # Runtime stage
-FROM confluentinc/cp-kafka-connect:8.2.0
+FROM confluentinc/cp-kafka-connect:8.3.0
 
 # Copy the plugin JAR to the Connect plugins directory
 COPY --from=builder /app/build/libs/*-connect-plugin.jar /usr/share/confluent-hub-components/connect-transforms/

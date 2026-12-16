@@ -17,7 +17,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -57,7 +57,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -93,7 +93,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -102,7 +102,7 @@ jobs:
       run: gradle test jacocoTestReport jacocoTestCoverageVerification
     
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v6
+      uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: build/reports/jacoco/test/jacocoTestReport.xml
@@ -111,7 +111,7 @@ jobs:
         fail_ci_if_error: false
     
     - name: Add coverage to PR
-      uses: madrapps/jacoco-report@v1.7.2
+      uses: madrapps/jacoco-report@v1.8.0
       if: github.event_name == 'pull_request'
       with:
         paths: build/reports/jacoco/test/jacocoTestReport.xml
@@ -126,7 +126,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
