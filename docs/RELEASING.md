@@ -15,7 +15,7 @@ There is no post-release version bump to remember — the next release pull requ
 ## How versioning works
 
 - **Conventional commits decide the version.** `fix:` bumps the patch, `feat:` bumps the minor, and a `!` or a `BREAKING CHANGE:` footer bumps the major. release-please reads every commit since the last release tag and computes the next version from the largest bump it finds.
-- **`gradle.properties` records the current version**, as `version=X.Y.Z` between the `x-release-please-start-version` markers. release-please rewrites that line in the release pull request, along with the matching version strings in `README.md`. Do not edit either by hand.
+- **`gradle.properties` records the last released version**, as `releaseVersion=X.Y.Z` between the `x-release-please-start-version` markers. release-please rewrites that line in the release pull request, along with the matching version strings in `README.md`. Do not edit either by hand.
 - **The tag drives what gets published.** `release.yml` strips the leading `v` from the tag and passes the result as `-Pversion=`, so tag `v1.1.0` publishes `1.1.0`.
 - Releases use standard [semver](https://semver.org/) and tags are always `vMAJOR.MINOR.PATCH`.
 
@@ -27,6 +27,10 @@ There is no post-release version bump to remember — the next release pull requ
    - **publish** builds the project at the tag version, then signs and publishes the library, sources and javadoc JARs to Sonatype (`publishSonatypePublicationToSonatypeRepository closeAndReleaseStagingRepositories`). A version already on Maven Central is skipped, so re-running a partly failed publish is safe. It then attaches every built JAR — including the `connect-plugin` fat JAR, which is a GitHub Release asset only and never goes to Maven Central — to the GitHub Release that already exists.
 
 A `concurrency` group keyed on the tag ensures only one publish per version is ever in flight.
+
+## Snapshots
+
+`.github/workflows/publish-snapshot.yml` publishes a snapshot after every successful `CI` run on `main` (via `workflow_run`, so it never re-runs the test suite). The version is `<next-patch>-<short-sha>-SNAPSHOT` — `build.gradle` derives `<next-patch>` from `releaseVersion` the same way a local build does (see `printVersion`), then the workflow appends the commit's short SHA so each snapshot is a distinct, immutable coordinate instead of a mutable `X.Y.Z-SNAPSHOT` that every push overwrites. It skips a `chore(release): X.Y.Z` commit (that tree is published as a real release by `release.yml` instead) and publishes straight to the Sonatype snapshot repository — no staging, no close/release step. Uses the same `SONATYPE_USERNAME`/`SONATYPE_PASSWORD`/`GPG_SIGNING_KEY`/`GPG_SIGNING_PASSPHRASE` secrets as `release.yml`; nothing additional to configure once those exist.
 
 ## Prerequisites (one-time, per repo)
 
@@ -90,7 +94,7 @@ git tag -a v1.1.0 -m "Release 1.1.0"
 git push origin v1.1.0
 ```
 
-`release.yml` waits ~60s for a GitHub Release to appear and, finding none, creates one itself with auto-generated notes and the JARs attached. Afterwards, update `version` in `gradle.properties` and `.release-please-manifest.json` to the version you just published so release-please picks up from the right place.
+`release.yml` waits ~60s for a GitHub Release to appear and, finding none, creates one itself with auto-generated notes and the JARs attached. Afterwards, update `releaseVersion` in `gradle.properties` and `.release-please-manifest.json` to the version you just published so release-please picks up from the right place.
 
 Do not create the release through the GitHub UI: that pushes the tag and can leave release-please and this workflow racing to create the same release.
 
@@ -109,6 +113,7 @@ Do not create the release through the GitHub UI: that pushes the tag and can lea
 
 - Release pull request workflow: [`.github/workflows/release-please.yml`](../.github/workflows/release-please.yml)
 - Publish workflow: [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+- Snapshot publish workflow: [`.github/workflows/publish-snapshot.yml`](../.github/workflows/publish-snapshot.yml)
 - release-please config: [`release-please-config.json`](../release-please-config.json), [`.release-please-manifest.json`](../.release-please-manifest.json)
-- Build / publish config: [`build.gradle`](../build.gradle) (`nexusPublishing`, `publishing`, `signing` blocks)
-- Version property: [`gradle.properties`](../gradle.properties)
+- Build / publish config: [`build.gradle`](../build.gradle) (`nexusPublishing`, `publishing`, `signing` blocks, version derivation and `printVersion`)
+- Version property: [`gradle.properties`](../gradle.properties) (`releaseVersion`)
