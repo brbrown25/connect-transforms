@@ -227,26 +227,33 @@ Located in `src/integration-test/java/`:
 
 ## Installation
 
-### From GitHub Packages
+### From Maven Central
 
-Add the GitHub Packages Maven repository to your build configuration:
+Add the dependency to your build configuration:
 
 **Gradle:**
+<!-- x-release-please-start-version -->
 ```groovy
 repositories {
-    maven {
-        url = uri("https://maven.pkg.github.com/brbrown25/connect-transforms")
-        credentials {
-            username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
-            password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
-        }
-    }
+    mavenCentral()
 }
 
 dependencies {
-    implementation 'com.bbrownsound:connect-transforms:VERSION'
+    implementation 'com.bbrownsound:connect-transforms:0.1.0'
 }
 ```
+<!-- x-release-please-end-version -->
+
+**Maven:**
+<!-- x-release-please-start-version -->
+```xml
+<dependency>
+    <groupId>com.bbrownsound</groupId>
+    <artifactId>connect-transforms</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+<!-- x-release-please-end-version -->
 
 ### From Source
 
@@ -285,21 +292,20 @@ This project uses GitHub Actions for continuous integration and deployment:
 |----------|---------|-------------|
 | **CI** | Push to main, PRs | Runs unit tests, integration tests, coverage reports |
 | **PR Checks** | Pull requests | Checkstyle, dependency review, multi-JDK testing |
-| **Release** | Tags (v*) | Publishes to GitHub Packages, creates GitHub Release |
+| **Release Please** | Push to main | Maintains a release pull request from Conventional Commits; merging it tags and creates the GitHub Release |
+| **Release** | Tag push (`v*`) | Builds, signs and publishes to Maven Central, then attaches JARs to the GitHub Release |
 
 ### Creating a Release
 
-1. Update `gradle.properties` with the new version
-2. Create and push a tag:
-   ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-3. The release workflow will automatically:
-   - Run all tests
-   - Publish to GitHub Packages
-   - Create a GitHub Release with artifacts
-   - Build and push Docker images
+Releases are driven by [release-please](https://github.com/googleapis/release-please): merging its release pull request **is** the release. Maintainers do not tag by hand or publish from a local machine.
+
+1. Land changes on `main` with [Conventional Commit](https://www.conventionalcommits.org/) messages (`fix:`, `feat:`, `feat!:`/`BREAKING CHANGE:`, etc.) — these decide the next version.
+2. Open [pull requests](https://github.com/brbrown25/connect-transforms/pulls) and find the one titled `chore(release): X.Y.Z`, opened by the release bot.
+3. Review the `CHANGELOG.md` diff — it is the release notes.
+4. Merge it.
+5. The `Release Please` workflow creates tag `vX.Y.Z` and the GitHub Release. The tag push then triggers the `Release` workflow, which runs the full test suite, signs and publishes the library, sources and javadoc JARs to Maven Central, and attaches the connect-plugin JAR (and the others) to the GitHub Release.
+
+See [docs/RELEASING.md](docs/RELEASING.md) for the full process, the required secrets, and the hand-pushed-tag fallback.
 
 ## Contributing
 
