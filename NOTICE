@@ -1,0 +1,27 @@
+connect-transforms
+Copyright 2026 Brandon Brown
+
+This product is licensed under the Apache License, Version 2.0. See the
+LICENSE file for the full license text.
+
+This project depends on Apache Kafka (https://kafka.apache.org/) at build
+and runtime: the Kafka Connect API and Connect transforms modules are
+compile-time dependencies, and the transforms in this project implement
+Kafka Connect's `org.apache.kafka.connect.transforms.Transformation`
+interface. Apache Kafka is a trademark of the Apache Software Foundation.
+
+Historical note: an earlier version of this project (since removed)
+included `TimestampConverter.java`, a modified copy of Apache Kafka's
+own built-in `org.apache.kafka.connect.transforms.TimestampConverter`
+single message transform, carrying that file's original Apache Software
+Foundation license header plus a note of local modification. That file
+is no longer part of this project. No source file currently in
+`src/main` is a derivative of Apache Kafka source code; the two
+transforms currently shipped (`StructToJson`, `StructToJsonConfig`) are
+original work copyright Brandon Brown under the Apache License 2.0.
+
+`src/main/resources/META-INF/services/com.bbrownsound.kafka.connect.transforms.Transformation`
+carries a leftover Apache Software Foundation-style license header
+comment from when the now-removed `TimestampConverter` was registered
+in this file. The file itself is a plain Java `ServiceLoader` registration
+list and contains no Apache Kafka source code.

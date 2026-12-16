@@ -297,13 +297,17 @@ This project uses GitHub Actions for continuous integration and deployment:
 
 ## Contributing
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, including build/test commands and pull request expectations. Short version:
+
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes
-4. Run tests (`./gradlew test integrationTest`)
+4. Run tests (`make test` / `make integration-test`)
 5. Commit your changes (`git commit -m 'Add amazing feature'`)
 6. Push to the branch (`git push origin feature/amazing-feature`)
 7. Open a Pull Request
+
+AI-assisted contributions are welcome under the terms of [AI_POLICY.md](AI_POLICY.md).
 
 ## License
 

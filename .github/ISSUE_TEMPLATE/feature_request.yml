@@ -1,0 +1,42 @@
+name: Feature request
+description: Propose a new capability or a change in behaviour.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today? Describe the problem before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The behaviour you would like. Example transform config if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+      description: What you do today, and other approaches you considered.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The connect-transforms and Kafka Connect versions you use, if relevant.
+      placeholder: "connect-transforms 0.1.0, Confluent Platform 8.2.0"
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to open a pull request for this.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: If an AI tool helped write this request, I have reviewed and edited it and say so above, as the [AI usage policy](https://github.com/brbrown25/connect-transforms/blob/main/AI_POLICY.md) asks.
+          required: true
