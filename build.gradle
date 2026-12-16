@@ -136,9 +136,6 @@ sourceSets {
         java {
             srcDirs 'build/generated/source/proto/test/java'
         }
-        proto {
-            srcDir 'src/test/proto'
-        }
     }
 }
 
