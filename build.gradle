@@ -12,6 +12,34 @@ plugins {
 
 group = 'com.bbrownsound'
 
+/**
+ * Derives the next patch version from the last released one, e.g. "0.1.0" -> "0.1.1". Used only
+ * to build a local/unpublished snapshot version; CI always supplies -Pversion= explicitly.
+ */
+def nextPatchAfter(String released) {
+    def parts = released.trim().split('\\.')
+    if (parts.size() != 3 || !parts.every { it.isInteger() }) {
+        throw new GradleException(
+                "releaseVersion in gradle.properties must be MAJOR.MINOR.PATCH, got '${released}'")
+    }
+    return "${parts[0]}.${parts[1]}.${parts[2].toInteger() + 1}"
+}
+
+// releaseVersion in gradle.properties is the last version published to Maven Central, owned by
+// release-please. Both CI publish paths pass an explicit -Pversion= that wins over it: release.yml
+// passes the tag version, publish-snapshot.yml passes a SHA-qualified snapshot. A build with no
+// override (any local build) gets the next patch as a -SNAPSHOT, so it can never collide with a
+// coordinate that has already been published.
+def explicitVersion = project.findProperty('version')?.toString()
+version = (explicitVersion && explicitVersion != 'unspecified')
+        ? explicitVersion
+        : "${nextPatchAfter(releaseVersion)}-SNAPSHOT"
+
+tasks.register('printVersion') {
+    def resolved = project.version.toString()
+    doLast { println(resolved) }
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17

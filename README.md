@@ -1,6 +1,7 @@
 # Custom Kafka Connect Transforms
 
 [![Maven Central](https://img.shields.io/maven-central/v/com.bbrownsound/connect-transforms)](https://central.sonatype.com/artifact/com.bbrownsound/connect-transforms)
+[![Snapshots](https://img.shields.io/badge/snapshots-Sonatype%20Central-green)](https://central.sonatype.com/repository/maven-snapshots/)
 [![CI](https://github.com/brbrown25/connect-transforms/actions/workflows/ci.yml/badge.svg)](https://github.com/brbrown25/connect-transforms/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/brbrown25/connect-transforms/branch/main/graph/badge.svg)](https://codecov.io/gh/brbrown25/connect-transforms)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
@@ -255,6 +256,22 @@ dependencies {
 </dependency>
 ```
 <!-- x-release-please-end-version -->
+
+### From Sonatype Snapshots
+
+Every push to `main` that passes CI publishes a snapshot build, versioned `X.Y.Z-<short-sha>-SNAPSHOT` (the next unreleased patch, qualified by the commit it was built from). Useful to try unreleased fixes without waiting for a release.
+
+```groovy
+repositories {
+    maven {
+        url = uri("https://central.sonatype.com/repository/maven-snapshots/")
+    }
+}
+
+dependencies {
+    implementation 'com.bbrownsound:connect-transforms:0.1.1-abc1234-SNAPSHOT' // see Actions tab for the current snapshot version
+}
+```
 
 ### From Source
 
