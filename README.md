@@ -1,5 +1,6 @@
 # Custom Kafka Connect Transforms
 
+[![Maven Central](https://img.shields.io/maven-central/v/com.bbrownsound/connect-transforms)](https://central.sonatype.com/artifact/com.bbrownsound/connect-transforms)
 [![CI](https://github.com/brbrown25/connect-transforms/actions/workflows/ci.yml/badge.svg)](https://github.com/brbrown25/connect-transforms/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/brbrown25/connect-transforms/branch/main/graph/badge.svg)](https://codecov.io/gh/brbrown25/connect-transforms)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
