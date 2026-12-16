@@ -16,6 +16,6 @@ COPY --from=builder /app/build/libs/*-connect-plugin.jar /usr/share/confluent-hu
 ENV CONNECT_PLUGIN_PATH="/usr/share/java,/usr/share/confluent-hub-components"
 
 # Labels
-LABEL org.opencontainers.image.source="https://github.com/brandonbrown/connect-transforms"
+LABEL org.opencontainers.image.source="https://github.com/brbrown25/connect-transforms"
 LABEL org.opencontainers.image.description="Kafka Connect with StructToJson transformation"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
