@@ -319,7 +319,7 @@ publishing {
             pom {
                 name = 'Kafka Connect Transforms'
                 description = 'Custom Single Message Transformations (SMTs) for Apache Kafka Connect'
-                url = 'https://github.com/brandonbrown/connect-transforms'
+                url = 'https://github.com/brbrown25/connect-transforms'
                 
                 licenses {
                     license {
@@ -330,15 +330,15 @@ publishing {
                 
                 developers {
                     developer {
-                        id = 'brandonbrown'
+                        id = 'brbrown25'
                         name = 'Brandon Brown'
                     }
                 }
                 
                 scm {
-                    connection = 'scm:git:git://github.com/brandonbrown/connect-transforms.git'
-                    developerConnection = 'scm:git:ssh://github.com:brandonbrown/connect-transforms.git'
-                    url = 'https://github.com/brandonbrown/connect-transforms'
+                    connection = 'scm:git:git://github.com/brbrown25/connect-transforms.git'
+                    developerConnection = 'scm:git:ssh://github.com:brbrown25/connect-transforms.git'
+                    url = 'https://github.com/brbrown25/connect-transforms'
                 }
             }
         }
@@ -347,7 +347,7 @@ publishing {
     repositories {
         maven {
             name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/brandonbrown/connect-transforms")
+            url = uri("https://maven.pkg.github.com/brbrown25/connect-transforms")
             credentials {
                 username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
                 password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")

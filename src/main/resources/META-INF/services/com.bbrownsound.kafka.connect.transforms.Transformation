@@ -17,5 +17,3 @@ com.bbrownsound.kafka.connect.transforms.StructToJson$Key
 com.bbrownsound.kafka.connect.transforms.StructToJson$Value
 com.bbrownsound.kafka.connect.transforms.StructToJsonDebug$Key
 com.bbrownsound.kafka.connect.transforms.StructToJsonDebug$Value
-com.bbrownsound.kafka.connect.transforms.TimestampConverter$Key
-com.bbrownsound.kafka.connect.transforms.TimestampConverter$Value
