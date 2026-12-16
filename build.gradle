@@ -28,7 +28,7 @@ ext {
     kafkaVersion = '4.3.0'
     junitVersion = '6.1.0'
     jacksonVersion = '2.22.0'
-    log4jVersion = '2.25.4'
+    log4jVersion = '2.26.0'
     protobufVersion = '4.35.1'
     confluentVersion = '8.2.1'
     avroVersion = '1.12.1'
