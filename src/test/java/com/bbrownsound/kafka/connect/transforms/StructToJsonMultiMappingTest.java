@@ -39,18 +39,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class StructToJsonDebugTest {
+/**
+ * Tests specific to {@code field.mappings} carrying more than one input:output pair in a single
+ * transform instance, plus the config-driven behaviors (per-mapping skip, key transforms) that
+ * {@link StructToJsonTest} doesn't already cover via its single-mapping scenarios.
+ */
+class StructToJsonMultiMappingTest {
 
     private static final String TOPIC = "test-topic";
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE_REF =
             new TypeReference<Map<String, Object>>() {};
 
-    private StructToJsonDebug<SourceRecord> transform;
+    private StructToJson<SourceRecord> transform;
 
     @BeforeEach
     void setUp() {
-        transform = new StructToJsonDebug.Value<>();
+        transform = new StructToJson.Value<>();
     }
 
     @AfterEach
@@ -92,14 +97,14 @@ class StructToJsonDebugTest {
 
     private void configureTransform(final String fieldMappings) {
         final Map<String, Object> config = new HashMap<>();
-        config.put(StructToJsonDebugConfig.FIELD_MAPPINGS_CONFIG, fieldMappings);
+        config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, fieldMappings);
         transform.configure(config);
     }
 
     private void configureTransform(final String fieldMappings, final boolean skipMissingOrNull) {
         final Map<String, Object> config = new HashMap<>();
-        config.put(StructToJsonDebugConfig.FIELD_MAPPINGS_CONFIG, fieldMappings);
-        config.put(StructToJsonDebugConfig.SKIP_MISSING_OR_NULL_CONFIG, skipMissingOrNull);
+        config.put(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, fieldMappings);
+        config.put(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG, skipMissingOrNull);
         transform.configure(config);
     }
 
@@ -117,15 +122,12 @@ class StructToJsonDebugTest {
             configureTransform("a:b");
             assertNotNull(transform.config());
             assertTrue(
-                    transform
-                            .config()
-                            .names()
-                            .contains(StructToJsonDebugConfig.FIELD_MAPPINGS_CONFIG));
+                    transform.config().names().contains(StructToJsonConfig.FIELD_MAPPINGS_CONFIG));
             assertTrue(
                     transform
                             .config()
                             .names()
-                            .contains(StructToJsonDebugConfig.SKIP_MISSING_OR_NULL_CONFIG));
+                            .contains(StructToJsonConfig.SKIP_MISSING_OR_NULL_CONFIG));
         }
     }
 
@@ -363,45 +365,16 @@ class StructToJsonDebugTest {
     }
 
     @Nested
-    @DisplayName("Record size logging")
-    class RecordSizeLogging {
-
-        @Test
-        @DisplayName("Should apply and compute record size for before and after")
-        void shouldApplyAndComputeRecordSize() {
-            configureTransform("data:data_json");
-
-            final Schema innerSchema =
-                    SchemaBuilder.struct()
-                            .field("id", Schema.INT32_SCHEMA)
-                            .field("name", Schema.STRING_SCHEMA)
-                            .build();
-            final Schema schema = SchemaBuilder.struct().field("data", innerSchema).build();
-            final Struct innerStruct = new Struct(innerSchema).put("id", 1).put("name", "test");
-            final Struct value = new Struct(schema).put("data", innerStruct);
-
-            final SourceRecord result = transform.apply(createValueRecord(schema, value));
-
-            assertNotNull(result);
-            assertNotNull(result.value());
-            final Struct resultValue = (Struct) result.value();
-            assertNotNull(resultValue.get("data_json"));
-        }
-    }
-
-    @Nested
     @DisplayName("Key transformation")
     class KeyTransformation {
 
         @Test
-        @DisplayName("Should transform key when using StructToJsonDebug.Key")
+        @DisplayName("Should transform key when using StructToJson.Key")
         void shouldTransformKey() throws JsonProcessingException {
-            final StructToJsonDebug<SourceRecord> keyTransform = new StructToJsonDebug.Key<>();
+            final StructToJson<SourceRecord> keyTransform = new StructToJson.Key<>();
             try {
                 keyTransform.configure(
-                        Map.of(
-                                StructToJsonDebugConfig.FIELD_MAPPINGS_CONFIG,
-                                "keyData:keyData_json"));
+                        Map.of(StructToJsonConfig.FIELD_MAPPINGS_CONFIG, "keyData:keyData_json"));
 
                 final Schema keyDataSchema =
                         SchemaBuilder.struct().field("id", Schema.INT32_SCHEMA).build();

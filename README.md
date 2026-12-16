@@ -20,7 +20,7 @@ This transformation converts a Struct field into a JSON string. It works with al
 The transformation:
 
 - Expects the record to have a `STRUCT` type field (when schema is present) or a `Map` field (schemaless)
-- Converts the specified field to a valid JSON string
+- Converts one or more specified fields to valid JSON strings in a single pass
 - Preserves the original structure of nested objects, arrays, and maps
 - Produces JSON that can be round-tripped (parsed back to the original structure)
 - Handles all primitive types, enums, unions/nullable fields, logical types, and complex nested structures
@@ -34,9 +34,8 @@ Exists in two variants:
 
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
-| `field.name` | String | (required) | The name of the field containing the Struct to convert to JSON. |
-| `output.field.name` | String | null | The name of the output field for the JSON string. If not specified, the original field is replaced. |
-| `skip.missing.or.null` | Boolean | false | If true, records with missing or null field values are passed through without transformation. If false, a DataException is thrown. |
+| `field.mappings` | String | (required) | Comma-separated list of `input_field:output_field` pairs. Each listed input field (Struct) is converted to a JSON string and written to the corresponding output field. Example: `payload:payload_json,meta:meta_json`. If output equals input (e.g. `payload:payload`), the field is replaced in place. |
+| `skip.missing.or.null` | Boolean | false | If true, a mapping whose input field is missing or null is skipped (other mappings in the same config still apply). If false, a DataException is thrown. |
 
 #### Example Configuration
 
@@ -45,7 +44,7 @@ Exists in two variants:
 ```properties
 transforms=StructToJson
 transforms.StructToJson.type=com.bbrownsound.kafka.connect.transforms.StructToJson$Value
-transforms.StructToJson.field.name=payload
+transforms.StructToJson.field.mappings=payload:payload
 ```
 
 **Convert to a different output field:**
@@ -53,16 +52,23 @@ transforms.StructToJson.field.name=payload
 ```properties
 transforms=StructToJson
 transforms.StructToJson.type=com.bbrownsound.kafka.connect.transforms.StructToJson$Value
-transforms.StructToJson.field.name=payload
-transforms.StructToJson.output.field.name=payload_json
+transforms.StructToJson.field.mappings=payload:payload_json
 ```
 
-**Skip records with missing or null fields:**
+**Convert multiple fields in one pass:**
 
 ```properties
 transforms=StructToJson
 transforms.StructToJson.type=com.bbrownsound.kafka.connect.transforms.StructToJson$Value
-transforms.StructToJson.field.name=payload
+transforms.StructToJson.field.mappings=payload:payload_json,meta:meta_json
+```
+
+**Skip mappings with missing or null fields:**
+
+```properties
+transforms=StructToJson
+transforms.StructToJson.type=com.bbrownsound.kafka.connect.transforms.StructToJson$Value
+transforms.StructToJson.field.mappings=payload:payload_json
 transforms.StructToJson.skip.missing.or.null=true
 ```
 
@@ -130,7 +136,7 @@ And your Kafka Connect record value has the structure:
 }
 ```
 
-Using this transformation with `field.name=order`, the output would be:
+Using this transformation with `field.mappings=order:order`, the output would be:
 
 ```json
 {

@@ -20,8 +20,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apache.kafka.common.cache.Cache;
 import org.apache.kafka.common.cache.LRUCache;
 import org.apache.kafka.common.cache.SynchronizedCache;
@@ -38,13 +40,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * A Kafka Connect Single Message Transform (SMT) that converts a Struct field to a JSON string.
+ * A Kafka Connect Single Message Transform (SMT) that converts one or more Struct fields to JSON
+ * strings, as configured by {@code field.mappings}.
  *
  * <p>This transformation is useful when you have protobuf-schemaed messages (which appear as
- * Structs in Kafka Connect) and you want to serialize a specific field to a JSON string for
- * downstream processing.
+ * Structs in Kafka Connect) and you want to serialize one or more specific fields to JSON strings
+ * for downstream processing.
  *
- * <p>The resulting JSON string is valid JSON without escape characters and can be round-tripped
+ * <p>The resulting JSON strings are valid JSON without escape characters and can be round-tripped
  * (parsed back to the original structure).
  *
  * @param <R> The type of ConnectRecord
@@ -63,9 +66,8 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
         this.config = new StructToJsonConfig(configs);
         this.schemaUpdateCache = new SynchronizedCache<>(new LRUCache<>(16));
         LOG.info(
-                "Configured StructToJson with fieldName={}, outputFieldName={}, skipMissingOrNull={}",
-                config.fieldName(),
-                config.outputFieldName(),
+                "Configured StructToJson with fieldMappings={}, skipMissingOrNull={}",
+                config.fieldMappings(),
                 config.skipMissingOrNull());
     }
 
@@ -103,11 +105,10 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
                 result = applyWithSchema(record);
             }
             LOG.info(
-                    "StructToJson applied: topic={}, partition={}, field={}, outputField={}",
+                    "StructToJson applied: topic={}, partition={}, mappings={}",
                     topic,
                     partition,
-                    config.fieldName(),
-                    config.outputFieldName());
+                    config.fieldMappings().size());
             return result;
         } catch (final Exception e) {
             LOG.info(
@@ -136,43 +137,43 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
         }
 
         @SuppressWarnings("unchecked")
-        final Map<String, Object> valueMap = (Map<String, Object>) value;
+        final Map<String, Object> valueMap = new HashMap<>((Map<String, Object>) value);
 
-        if (!valueMap.containsKey(config.fieldName())) {
-            if (config.skipMissingOrNull()) {
-                LOG.info(
-                        "StructToJson skipped record: topic={}, partition={}, reason=field_missing",
-                        record.topic(),
-                        record.kafkaPartition());
-                return record;
+        final Map<String, String> inputToJson = new HashMap<>();
+        for (final StructToJsonConfig.FieldMapping mapping : config.fieldMappings()) {
+            final String inputField = mapping.inputField();
+            final String outputField = mapping.outputField();
+
+            if (!valueMap.containsKey(inputField)) {
+                if (config.skipMissingOrNull()) {
+                    LOG.info(
+                            "StructToJson skipping mapping (missing): {} -> {}",
+                            inputField,
+                            outputField);
+                    continue;
+                }
+                throw new DataException("Field '" + inputField + "' does not exist in the record");
             }
-            throw new DataException(
-                    "Field '" + config.fieldName() + "' does not exist in the record");
-        }
 
-        final Object fieldValue = valueMap.get(config.fieldName());
-
-        if (fieldValue == null) {
-            if (config.skipMissingOrNull()) {
-                LOG.info(
-                        "StructToJson skipped record: topic={}, partition={}, reason=field_null",
-                        record.topic(),
-                        record.kafkaPartition());
-                return record;
+            final Object fieldValue = valueMap.get(inputField);
+            if (fieldValue == null) {
+                if (config.skipMissingOrNull()) {
+                    LOG.info(
+                            "StructToJson skipping mapping (null): {} -> {}",
+                            inputField,
+                            outputField);
+                    continue;
+                }
+                throw new DataException("Field '" + inputField + "' is null");
             }
-            throw new DataException("Field '" + config.fieldName() + "' is null");
+
+            final String jsonString =
+                    inputToJson.computeIfAbsent(
+                            inputField, k -> convertToJson(convertSchemalessValue(fieldValue)));
+            valueMap.put(outputField, jsonString);
         }
 
-        final String jsonString = convertToJson(convertSchemalessValue(fieldValue));
-
-        final Map<String, Object> updatedValue = new HashMap<>(valueMap);
-        if (config.outputFieldName().equals(config.fieldName())) {
-            updatedValue.put(config.fieldName(), jsonString);
-        } else {
-            updatedValue.put(config.outputFieldName(), jsonString);
-        }
-
-        return newRecord(record, null, updatedValue);
+        return newRecord(record, null, valueMap);
     }
 
     private R applyWithSchema(final R record) {
@@ -186,33 +187,50 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
         }
 
         final Struct struct = (Struct) value;
-        final Field field = schema.field(config.fieldName());
+        final Map<String, String> inputToJson = new HashMap<>();
 
-        if (field == null) {
-            if (config.skipMissingOrNull()) {
-                LOG.info(
-                        "StructToJson skipped record: topic={}, partition={}, reason=field_not_in_schema",
-                        record.topic(),
-                        record.kafkaPartition());
-                return record;
+        for (final StructToJsonConfig.FieldMapping mapping : config.fieldMappings()) {
+            final String inputField = mapping.inputField();
+            final String outputField = mapping.outputField();
+            final Field field = schema.field(inputField);
+
+            if (field == null) {
+                if (config.skipMissingOrNull()) {
+                    LOG.info(
+                            "StructToJson skipping mapping (not in schema): {} -> {}",
+                            inputField,
+                            outputField);
+                    continue;
+                }
+                throw new DataException("Field '" + inputField + "' does not exist in schema");
             }
-            throw new DataException("Field '" + config.fieldName() + "' does not exist in schema");
+
+            final Object fieldValue = struct.get(field);
+            if (fieldValue == null) {
+                if (config.skipMissingOrNull()) {
+                    LOG.info(
+                            "StructToJson skipping mapping (null): {} -> {}",
+                            inputField,
+                            outputField);
+                    continue;
+                }
+                throw new DataException("Field '" + inputField + "' is null");
+            }
+
+            inputToJson.put(
+                    inputField,
+                    inputToJson.computeIfAbsent(
+                            inputField,
+                            k -> convertToJson(structToMap(fieldValue, field.schema()))));
         }
 
-        final Object fieldValue = struct.get(field);
-
-        if (fieldValue == null) {
-            if (config.skipMissingOrNull()) {
-                LOG.info(
-                        "StructToJson skipped record: topic={}, partition={}, reason=field_null",
-                        record.topic(),
-                        record.kafkaPartition());
-                return record;
-            }
-            throw new DataException("Field '" + config.fieldName() + "' is null");
+        if (inputToJson.isEmpty()) {
+            LOG.info(
+                    "StructToJson no mappings applied (all skipped): topic={}, partition={}",
+                    record.topic(),
+                    record.kafkaPartition());
+            return record;
         }
-
-        final String jsonString = convertToJson(structToMap(fieldValue, field.schema()));
 
         Schema updatedSchema = schemaUpdateCache.get(schema);
         if (updatedSchema == null) {
@@ -220,49 +238,66 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
             schemaUpdateCache.put(schema, updatedSchema);
         }
 
-        final Struct updatedValue = new Struct(updatedSchema);
-        for (final Field f : schema.fields()) {
-            if (f.name().equals(config.fieldName())
-                    && config.outputFieldName().equals(config.fieldName())) {
-                updatedValue.put(config.outputFieldName(), jsonString);
-            } else if (!f.name().equals(config.fieldName())
-                    || !config.outputFieldName().equals(config.fieldName())) {
-                updatedValue.put(f.name(), struct.get(f));
+        final Set<String> outputFieldNames = new HashSet<>();
+        for (final StructToJsonConfig.FieldMapping m : config.fieldMappings()) {
+            if (inputToJson.containsKey(m.inputField())) {
+                outputFieldNames.add(m.outputField());
             }
         }
 
-        if (!config.outputFieldName().equals(config.fieldName())) {
-            updatedValue.put(config.outputFieldName(), jsonString);
+        final Struct updatedValue = new Struct(updatedSchema);
+        for (final Field f : updatedSchema.fields()) {
+            if (outputFieldNames.contains(f.name())) {
+                for (final StructToJsonConfig.FieldMapping m : config.fieldMappings()) {
+                    if (m.outputField().equals(f.name())
+                            && inputToJson.containsKey(m.inputField())) {
+                        updatedValue.put(f.name(), inputToJson.get(m.inputField()));
+                        break;
+                    }
+                }
+            } else {
+                final Field origField = schema.field(f.name());
+                if (origField != null) {
+                    updatedValue.put(f.name(), struct.get(origField));
+                }
+            }
         }
 
         return newRecord(record, updatedSchema, updatedValue);
     }
 
     private Schema makeUpdatedSchema(final Schema schema) {
+        final Set<String> inputsToReplace = new HashSet<>();
+        final Set<String> outputsToAdd = new HashSet<>();
+        for (final StructToJsonConfig.FieldMapping m : config.fieldMappings()) {
+            if (schema.field(m.inputField()) != null) {
+                if (m.inputField().equals(m.outputField())) {
+                    inputsToReplace.add(m.inputField());
+                } else {
+                    outputsToAdd.add(m.outputField());
+                }
+            }
+        }
+
         final SchemaBuilder builder = SchemaUtil.copySchemaBasics(schema, SchemaBuilder.struct());
 
         for (final Field field : schema.fields()) {
-            if (field.name().equals(config.fieldName())
-                    && config.outputFieldName().equals(config.fieldName())) {
-                // builder.field(config.outputFieldName(), Schema.OPTIONAL_STRING_SCHEMA);
-                // Replacing field in-place: preserve original field's schema parameters (including
-                // io.confluent.connect.protobuf.Tag)
+            if (inputsToReplace.contains(field.name())) {
                 builder.field(
-                        config.outputFieldName(),
+                        field.name(),
                         buildOptionalStringSchemaWithParams(field.schema().parameters()));
             } else {
                 builder.field(field.name(), field.schema());
             }
         }
 
-        if (!config.outputFieldName().equals(config.fieldName())) {
-            // builder.field(config.outputFieldName(), Schema.OPTIONAL_STRING_SCHEMA);
-            // Adding a new field: assign a unique protobuf field number
-            int maxFieldNumber = findMaxProtobufFieldNumber(schema);
-            maxFieldNumber++;
-            builder.field(
-                    config.outputFieldName(),
-                    buildOptionalStringSchemaWithFieldNumber(maxFieldNumber));
+        int maxFieldNumber = findMaxProtobufFieldNumber(schema);
+        for (final String outputField : outputsToAdd) {
+            if (schema.field(outputField) == null) {
+                maxFieldNumber++;
+                builder.field(
+                        outputField, buildOptionalStringSchemaWithFieldNumber(maxFieldNumber));
+            }
         }
 
         return builder.build();
