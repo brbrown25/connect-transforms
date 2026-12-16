@@ -29,7 +29,7 @@ ext {
     junitVersion = '6.1.0'
     jacksonVersion = '2.22.0'
     log4jVersion = '2.26.0'
-    protobufVersion = '4.35.1'
+    protobufVersion = '4.36.2'
     confluentVersion = '8.2.1'
     avroVersion = '1.12.1'
     testcontainersVersion = '1.21.4'
