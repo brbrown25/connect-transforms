@@ -1,0 +1,80 @@
+name: Bug report
+description: Something fails or behaves differently from the documentation.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Most reports can only be acted on with the versions, the transform config and the full stack trace, so please fill those in.
+
+        Report security vulnerabilities privately, as described in [SECURITY.md](https://github.com/brbrown25/connect-transforms/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: connect-transforms version
+      description: A release version, or the full snapshot coordinate.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: connect
+    attributes:
+      label: Kafka Connect version
+      placeholder: "Confluent Platform 8.2.0 / Apache Kafka 4.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: converter
+    attributes:
+      label: Converter in use
+      description: The key/value converter configured on the connector or worker.
+      options:
+        - Protobuf (io.confluent.connect.protobuf.ProtobufConverter)
+        - Avro (io.confluent.connect.avro.AvroConverter)
+        - JSON Schema (io.confluent.connect.json.JsonSchemaConverter)
+        - Plain JSON (org.apache.kafka.connect.json.JsonConverter)
+        - Other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Transform configuration
+      description: The `transforms.*` block from your connector config. Remove credentials.
+      render: properties
+    validations:
+      required: true
+  - type: textarea
+    id: schema
+    attributes:
+      label: Record schema or sample record
+      description: The schema (Protobuf/Avro/JSON Schema) or the smallest record that reproduces the problem.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+      description: What you expected the transform to produce, and what it produced instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Stack trace or log output
+      description: The full stack trace including every "Caused by". Remove credentials.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I observed this behaviour myself with the versions above. It is not an unverified analysis of the code.
+          required: true
+        - label: If an AI tool helped write this report, I have reviewed and edited it and say so above, as the [AI usage policy](https://github.com/brbrown25/connect-transforms/blob/main/AI_POLICY.md) asks.
+          required: true
