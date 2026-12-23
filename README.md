@@ -241,7 +241,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.bbrownsound:connect-transforms:0.1.0'
+    implementation 'com.bbrownsound:connect-transforms:0.2.0'
 }
 ```
 <!-- x-release-please-end-version -->
@@ -252,7 +252,7 @@ dependencies {
 <dependency>
     <groupId>com.bbrownsound</groupId>
     <artifactId>connect-transforms</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 <!-- x-release-please-end-version -->
