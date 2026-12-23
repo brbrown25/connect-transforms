@@ -42,7 +42,7 @@ A maintainer must add these secrets before the first real release; none of them 
 | `SONATYPE_PASSWORD` | Sonatype Central Portal user token secret. |
 | `GPG_SIGNING_KEY` | **ASCII-armored** secret key: `gpg --armor --export-secret-keys KEY_ID`. |
 | `GPG_SIGNING_PASSPHRASE` | Passphrase for that key. |
-| `RELEASE_PLEASE_TOKEN` | PAT or GitHub App installation token used to open the release pull request. Optional but strongly recommended — see below. |
+| `RELEASE_PLEASE_TOKEN` | PAT or GitHub App installation token used to open the release pull request and to enable auto-merge on Dependabot pull requests, so that those merges trigger CI, Release Please and the snapshot publish. Needs read/write access to Contents and Pull requests. Optional but strongly recommended — see below. |
 
 Notes:
 
