@@ -33,3 +33,5 @@ build
 .metals/
 .idea/
 .vscode/
+.venv/
+site/
