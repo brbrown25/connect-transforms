@@ -1,4 +1,4 @@
-.PHONY: help build clean test integration-test all-tests coverage coverage-all coverage-verify lint lint-fix jar plugin-jar publish docker run-docker
+.PHONY: help build clean test integration-test all-tests coverage coverage-all coverage-verify lint lint-fix jar plugin-jar publish docker run-docker docs docs-serve
 
 # Default target
 help:
@@ -19,6 +19,8 @@ help:
 	@echo "  publish            Publish to GitHub Packages (requires credentials)"
 	@echo "  docker             Build Docker image"
 	@echo "  run-docker         Run Kafka Connect with plugin in Docker"
+	@echo "  docs               Build the documentation site (requires Python 3)"
+	@echo "  docs-serve         Preview the documentation site"
 	@echo ""
 
 # Build without tests
@@ -96,6 +98,21 @@ run-docker: docker
 		-e CONNECT_KEY_CONVERTER=org.apache.kafka.connect.storage.StringConverter \
 		-e CONNECT_VALUE_CONVERTER=org.apache.kafka.connect.storage.StringConverter \
 		connect-transforms:latest
+
+# Documentation site. MkDocs is installed into .venv, so nothing has to be installed globally.
+VENV := .venv
+DOCS_STAMP := $(VENV)/.docs-requirements
+
+$(DOCS_STAMP): docs/requirements.txt
+	python3 -m venv $(VENV)
+	$(VENV)/bin/pip install --quiet -r docs/requirements.txt
+	@touch $@
+
+docs: $(DOCS_STAMP)
+	cd docs && ../$(VENV)/bin/mkdocs build --strict --site-dir ../build/docs-site
+
+docs-serve: $(DOCS_STAMP)
+	cd docs && ../$(VENV)/bin/mkdocs serve
 
 # Full CI build (what runs in GitHub Actions)
 ci: lint test coverage-verify
