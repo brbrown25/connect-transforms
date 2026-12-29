@@ -17,7 +17,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -29,7 +29,7 @@ jobs:
       run: gradle test jacocoTestCoverageVerification
     
     - name: Generate test report
-      uses: dorny/test-reporter@v3
+      uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
       if: success() || failure()
       with:
         name: Unit Test Results
@@ -37,7 +37,7 @@ jobs:
         reporter: java-junit
     
     - name: Upload unit test results
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: unit-test-results
@@ -46,7 +46,7 @@ jobs:
           build/reports/tests/test/
     
     - name: Upload coverage report
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: coverage-report
         path: build/reports/jacoco/test/
@@ -57,7 +57,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -71,7 +71,7 @@ jobs:
         TESTCONTAINERS_RYUK_DISABLED: true
     
     - name: Generate integration test report
-      uses: dorny/test-reporter@v3
+      uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
       if: success() || failure()
       with:
         name: Integration Test Results
@@ -79,7 +79,7 @@ jobs:
         reporter: java-junit
     
     - name: Upload integration test results
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: integration-test-results
@@ -93,7 +93,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -102,7 +102,7 @@ jobs:
       run: gradle test jacocoTestReport jacocoTestCoverageVerification
     
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v7
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: build/reports/jacoco/test/jacocoTestReport.xml
@@ -111,7 +111,7 @@ jobs:
         fail_ci_if_error: false
     
     - name: Add coverage to PR
-      uses: madrapps/jacoco-report@v1.8.0
+      uses: madrapps/jacoco-report@e51ce1f46f7f8b5331593f935e59cbaf44b84920 # v1.8.0
       if: github.event_name == 'pull_request'
       with:
         paths: build/reports/jacoco/test/jacocoTestReport.xml
@@ -126,7 +126,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup build environment
       uses: ./.github/actions/setup-build
@@ -135,7 +135,7 @@ jobs:
       run: gradle checkstyleMain checkstyleTest
     
     - name: Upload Checkstyle results
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: checkstyle-results
