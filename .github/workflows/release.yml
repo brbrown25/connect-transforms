@@ -4,7 +4,8 @@ name: Release
 # release-please.yml). Builds and tests the project, then signs and publishes the library JAR,
 # sources JAR and javadoc JAR to Maven Central via Sonatype. The connect-plugin fat JAR (and the
 # others) are then attached to the GitHub Release that release-please already created -- the fat
-# JAR is a GitHub Release asset only, since Maven Central wants the plain library artifacts.
+# JAR is a GitHub Release asset only, since Maven Central wants the plain library artifacts. Last,
+# docker.yml pushes the Kafka Connect image with the plugin to ghcr.io.
 #
 # The tag push is the only trigger on purpose. A `release: [created]` trigger would fire a second,
 # concurrent run for the same version, and both publish jobs would contend for the same Sonatype
@@ -43,6 +44,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     needs: build-and-test
+    outputs:
+      version: ${{ steps.version.outputs.VERSION }}
 
     steps:
       - name: Checkout code
@@ -106,3 +109,12 @@ jobs:
           # Release exists and this workflow has to create one.
           echo "No release found for $TAG after 60s; creating one (hand-pushed tag?)."
           gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes dist/*.jar
+
+  docker:
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.publish.outputs.version }}

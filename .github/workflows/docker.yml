@@ -1,0 +1,107 @@
+name: Docker
+
+# Builds the Kafka Connect image with the plugin. Pull requests that change what goes into the image
+# only build and check it. release.yml calls this after the Maven Central publish, and only then is
+# the image pushed to ghcr.io.
+on:
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "build.gradle"
+      - "gradle.properties"
+      - "src/main/**"
+      - ".github/workflows/docker.yml"
+  workflow_call:
+    inputs:
+      version:
+        description: Version to publish, without the leading v
+        required: true
+        type: string
+
+env:
+  IMAGE: ghcr.io/brbrown25/connect-transforms
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the image for this machine
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: connect-transforms:check
+          build-args: VERSION=${{ inputs.version }}
+
+      # Loads the transform the way a Connect worker does, so a JAR that is missing, misplaced or
+      # broken fails here.
+      - name: Check that Connect finds the plugin
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          dir=/usr/share/confluent-hub-components/connect-transforms
+          run=(docker run --rm --entrypoint)
+          "${run[@]}" ls connect-transforms:check -l "$dir" | tee plugins.txt
+          "${run[@]}" connect-plugin-path connect-transforms:check list --plugin-location "$dir" | tee -a plugins.txt
+          for variant in Key Value; do
+            grep -F "com.bbrownsound.kafka.connect.transforms.StructToJson\$$variant" plugins.txt
+          done
+          if [[ -n "$VERSION" ]]; then
+            grep -F "connect-transforms-$VERSION-connect-plugin.jar" plugins.txt
+          fi
+
+  push:
+    needs: check
+    if: inputs.version != ''
+    runs-on: ubuntu-latest
+    # The caller has to grant these too: a called workflow cannot raise its own permissions.
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Choose the tags
+        id: tags
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            echo "tags<<EOF"
+            echo "$IMAGE:$VERSION"
+            # Pre-releases such as 1.2.0-rc1 do not become `latest`.
+            if [[ "$VERSION" != *-* ]]; then echo "$IMAGE:latest"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build for amd64 and arm64, and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: VERSION=${{ inputs.version }}

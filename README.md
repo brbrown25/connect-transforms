@@ -289,16 +289,18 @@ dependencies {
 
 ### Docker Image
 
-A pre-built Docker image with Kafka Connect and this transformation is available:
+From version 0.2.0 on, each release publishes an image with Kafka Connect and this transformation, for amd64 and arm64:
 
 ```bash
 docker pull ghcr.io/brbrown25/connect-transforms:latest
 ```
 
 Or use a specific version:
+<!-- x-release-please-start-version -->
 ```bash
-docker pull ghcr.io/brbrown25/connect-transforms:0.1.0
+docker pull ghcr.io/brbrown25/connect-transforms:0.2.0
 ```
+<!-- x-release-please-end-version -->
 
 ## CI/CD
 
@@ -311,7 +313,8 @@ This project uses GitHub Actions for continuous integration and deployment:
 | **CI** | Push to main, PRs | Runs unit tests, integration tests, coverage reports |
 | **PR Checks** | Pull requests | Checkstyle, dependency review, multi-JDK testing |
 | **Release Please** | Push to main | Maintains a release pull request from Conventional Commits; merging it tags and creates the GitHub Release |
-| **Release** | Tag push (`v*`) | Builds, signs and publishes to Maven Central, then attaches JARs to the GitHub Release |
+| **Release** | Tag push (`v*`) | Builds, signs and publishes to Maven Central, then attaches JARs to the GitHub Release and pushes the Docker image |
+| **Docker** | PRs that change the image, releases | Builds the Kafka Connect image and checks that Connect finds the plugin; a release pushes it to `ghcr.io` |
 
 ### Creating a Release
 
@@ -321,7 +324,7 @@ Releases are driven by [release-please](https://github.com/googleapis/release-pl
 2. Open [pull requests](https://github.com/brbrown25/connect-transforms/pulls) and find the one titled `chore(release): X.Y.Z`, opened by the release bot.
 3. Review the `CHANGELOG.md` diff — it is the release notes.
 4. Merge it.
-5. The `Release Please` workflow creates tag `vX.Y.Z` and the GitHub Release. The tag push then triggers the `Release` workflow, which runs the full test suite, signs and publishes the library, sources and javadoc JARs to Maven Central, and attaches the connect-plugin JAR (and the others) to the GitHub Release.
+5. The `Release Please` workflow creates tag `vX.Y.Z` and the GitHub Release. The tag push then triggers the `Release` workflow, which runs the full test suite, signs and publishes the library, sources and javadoc JARs to Maven Central, attaches the connect-plugin JAR (and the others) to the GitHub Release, and pushes the Docker image.
 
 See [docs/RELEASING.md](docs/RELEASING.md) for the full process, the required secrets, and the hand-pushed-tag fallback.
 
