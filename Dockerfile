@@ -1,10 +1,13 @@
 # Kafka Connect image with custom transforms plugin
-# Build stage
-FROM gradle:9.9-jdk17 AS builder
+# Build stage. The JAR is the same on every platform, so it is built once, on the native one.
+FROM --platform=$BUILDPLATFORM gradle:9.9-jdk17 AS builder
+
+# Release version, such as 1.2.0. Without it the JAR gets the next -SNAPSHOT version (see build.gradle).
+ARG VERSION=""
 
 WORKDIR /app
 COPY . .
-RUN gradle connectPluginJar -x test --no-daemon
+RUN gradle ${VERSION:+-Pversion="$VERSION"} connectPluginJar -x test --no-daemon
 
 # Runtime stage
 FROM confluentinc/cp-kafka-connect:8.4.1

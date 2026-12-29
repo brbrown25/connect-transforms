@@ -25,6 +25,7 @@ There is no post-release version bump to remember — the next release pull requ
 2. **`release.yml`** fires on the tag:
    - **build-and-test** runs `test integrationTest jacocoTestCoverageVerification` and builds the JARs, including the `connectPluginJar` fat JAR. A failure here aborts before anything is published.
    - **publish** builds the project at the tag version, then signs and publishes the library, sources and javadoc JARs to Sonatype (`publishSonatypePublicationToSonatypeRepository closeAndReleaseStagingRepositories`). A version already on Maven Central is skipped, so re-running a partly failed publish is safe. It then attaches every built JAR — including the `connect-plugin` fat JAR, which is a GitHub Release asset only and never goes to Maven Central — to the GitHub Release that already exists.
+   - **docker** builds the Kafka Connect image with the plugin, checks that Connect finds it, and pushes it to `ghcr.io/brbrown25/connect-transforms` as `X.Y.Z` and `latest` (`.github/workflows/docker.yml`). It runs last, so a failure here leaves the Maven Central release intact; re-run the failed job.
 
 A `concurrency` group keyed on the tag ensures only one publish per version is ever in flight.
 
@@ -79,9 +80,10 @@ Release-As: 1.0.0"
 
 ## Verifying the release
 
-- **Workflow:** `gh run watch` (or the Actions tab) — both `release.yml` jobs green.
+- **Workflow:** `gh run watch` (or the Actions tab) — all `release.yml` jobs green.
 - **GitHub Release:** appears at `releases/tag/vX.Y.Z` with the changelog entry as the body and the library JAR `connect-transforms-X.Y.Z.jar`, the `-sources` and `-javadoc` JARs, and `connect-transforms-X.Y.Z-connect-plugin.jar` attached.
 - **Maven Central:** the sync from Sonatype takes ~15–30 min (search indexing can take longer). Check `https://repo1.maven.org/maven2/com/bbrownsound/connect-transforms/X.Y.Z/`.
+- **Docker image:** `docker pull ghcr.io/brbrown25/connect-transforms:X.Y.Z` works without signing in. If the first push created a private package, make it public under the package settings on GitHub.
 - **Smoke test:** in a scratch project, resolve `com.bbrownsound:connect-transforms:X.Y.Z` from `mavenCentral()` and confirm it downloads.
 
 ## Fallback: releasing without release-please

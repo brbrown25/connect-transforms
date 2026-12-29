@@ -1,0 +1,7 @@
+# Only what the plugin build in the Dockerfile needs
+*
+!build.gradle
+!settings.gradle
+!gradle.properties
+!config
+!src
