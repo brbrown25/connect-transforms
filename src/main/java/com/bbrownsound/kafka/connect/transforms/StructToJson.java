@@ -75,7 +75,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
     public R apply(final R record) {
         final String topic = record.topic();
         final Integer partition = record.kafkaPartition();
-        LOG.info(
+        LOG.debug(
                 "StructToJson.apply entry: topic={}, partition={}, hasSchema={}",
                 topic,
                 partition,
@@ -83,7 +83,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
         try {
             if (operatingValue(record) == null) {
                 if (config.skipMissingOrNull()) {
-                    LOG.info(
+                    LOG.debug(
                             "StructToJson skipped record: topic={}, partition={}, reason=value_is_null",
                             topic,
                             partition);
@@ -94,28 +94,23 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
 
             R result;
             if (operatingSchema(record) == null) {
-                LOG.info(
+                LOG.debug(
                         "Applying schemaless transformation: topic={}, partition={}",
                         topic,
                         partition);
                 result = applySchemaless(record);
             } else {
-                LOG.info(
+                LOG.debug(
                         "Applying schema transformation: topic={}, partition={}", topic, partition);
                 result = applyWithSchema(record);
             }
-            LOG.info(
+            LOG.debug(
                     "StructToJson applied: topic={}, partition={}, mappings={}",
                     topic,
                     partition,
                     config.fieldMappings().size());
             return result;
         } catch (final Exception e) {
-            LOG.info(
-                    "StructToJson encountered error for record: topic={}, partition={}, error={}",
-                    topic,
-                    partition,
-                    e.getMessage());
             LOG.error(
                     "StructToJson failed: topic={}, partition={}, error={}, cause={}",
                     topic,
@@ -146,7 +141,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
 
             if (!valueMap.containsKey(inputField)) {
                 if (config.skipMissingOrNull()) {
-                    LOG.info(
+                    LOG.debug(
                             "StructToJson skipping mapping (missing): {} -> {}",
                             inputField,
                             outputField);
@@ -158,7 +153,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
             final Object fieldValue = valueMap.get(inputField);
             if (fieldValue == null) {
                 if (config.skipMissingOrNull()) {
-                    LOG.info(
+                    LOG.debug(
                             "StructToJson skipping mapping (null): {} -> {}",
                             inputField,
                             outputField);
@@ -196,7 +191,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
 
             if (field == null) {
                 if (config.skipMissingOrNull()) {
-                    LOG.info(
+                    LOG.debug(
                             "StructToJson skipping mapping (not in schema): {} -> {}",
                             inputField,
                             outputField);
@@ -208,7 +203,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
             final Object fieldValue = struct.get(field);
             if (fieldValue == null) {
                 if (config.skipMissingOrNull()) {
-                    LOG.info(
+                    LOG.debug(
                             "StructToJson skipping mapping (null): {} -> {}",
                             inputField,
                             outputField);
@@ -225,7 +220,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
         }
 
         if (inputToJson.isEmpty()) {
-            LOG.info(
+            LOG.debug(
                     "StructToJson no mappings applied (all skipped): topic={}, partition={}",
                     record.topic(),
                     record.kafkaPartition());
@@ -352,7 +347,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
     }
 
     private String convertToJson(final Object value) {
-        LOG.info("Converting value to JSON");
+        LOG.debug("Converting value to JSON");
         try {
             return objectMapper.writeValueAsString(value);
         } catch (final JsonProcessingException e) {
@@ -536,7 +531,7 @@ public abstract class StructToJson<R extends ConnectRecord<R>> implements Transf
         @Override
         protected R newRecord(
                 final R record, final Schema updatedSchema, final Object updatedValue) {
-            LOG.info(
+            LOG.debug(
                     "StructToJson.Value.newRecord: topic={}, partition={}, updatedSchemaFields={}",
                     record.topic(),
                     record.kafkaPartition(),
