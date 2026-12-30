@@ -82,6 +82,7 @@ class StructToJsonLoggingTest extends BaseTransformTest {
         transform.apply(createRecord(null, new HashMap<>(Map.of("payload", Map.of("id", 1)))));
         transform.apply(createRecord(SCHEMA, new Struct(SCHEMA)));
         transform.apply(createRecord(null, new HashMap<>()));
+        transform.apply(createRecord(null, nullPayload()));
         transform.apply(createRecord(null, null));
 
         assertEquals(List.of(), appender.levels);
@@ -95,6 +96,26 @@ class StructToJsonLoggingTest extends BaseTransformTest {
         assertThrows(DataException.class, () -> transform.apply(createRecord(null, null)));
 
         assertEquals(List.of(Level.ERROR), appender.levels);
+    }
+
+    @Test
+    @DisplayName("a null field in a schemaless record logs one error")
+    void nullSchemalessFieldLogsOneError() {
+        configure(false);
+
+        final DataException error =
+                assertThrows(
+                        DataException.class,
+                        () -> transform.apply(createRecord(null, nullPayload())));
+
+        assertEquals("Field 'payload' is null", error.getMessage());
+        assertEquals(List.of(Level.ERROR), appender.levels);
+    }
+
+    private static Map<String, Object> nullPayload() {
+        final Map<String, Object> value = new HashMap<>();
+        value.put("payload", null);
+        return value;
     }
 
     private void configure(final boolean skipMissingOrNull) {
